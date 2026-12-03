@@ -33,7 +33,7 @@ def _read_shebang(path: Path) -> list[str] | None:
         return None
     try:
         parts = first_line[2:].decode("utf-8", "replace").strip().split()
-    except (UnicodeError, ValueError):  # pragma: no cover - defensive
+    except UnicodeError, ValueError:  # pragma: no cover - defensive
         return None
     return parts or None
 

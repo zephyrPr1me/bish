@@ -35,6 +35,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF", "S", "ANN"]
 ignore = [
     "ANN401",  # dynamically typed **kwargs in class machinery
     "PLR0913", # execution helpers legitimately take many arguments
+    "PLR0917", # same: pipeline stages carry their wiring explicitly
     "S603",    # this project is a shell; subprocess is the point
     "S607",    # partial executable paths are intentional
 ]

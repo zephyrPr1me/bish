@@ -48,7 +48,7 @@ class PromptRenderer:
         )
         try:
             return self._template.format_map(values)
-        except (ValueError, IndexError):
+        except ValueError, IndexError:
             # Malformed template (e.g. a lone "}"); fall back verbatim.
             return self._template
 
@@ -60,7 +60,7 @@ class PromptRenderer:
 def _current_user() -> str:
     try:
         return getpass.getuser()
-    except (KeyError, OSError):  # pragma: no cover - environment dependent
+    except KeyError, OSError:  # pragma: no cover - environment dependent
         return "user"
 
 

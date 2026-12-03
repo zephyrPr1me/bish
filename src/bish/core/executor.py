@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+from contextlib import suppress
 from typing import TextIO
 
 from bish.core.parser import Pipeline
@@ -147,9 +148,7 @@ class Executor:
                 opened.append(out_stream)
 
             module = self._resolve(argv)
-            ctx = ExecutionContext(
-                state=state, stdin=in_stream, stdout=out_stream, stderr=stderr
-            )
+            ctx = ExecutionContext(state=state, stdin=in_stream, stdout=out_stream, stderr=stderr)
             results[index] = module.run(argv, ctx)
         except ShellExit as exc:
             results[index] = exc.code
@@ -164,15 +163,13 @@ class Executor:
         except OSError as exc:
             results[index] = 1
             print(f"bish: {argv[0]}: {exc}", file=stderr)
-        except Exception as exc:  # noqa: BLE001 - never kill the shell
+        except Exception as exc:
             results[index] = 1
             print(f"bish: {argv[0]}: {exc}", file=stderr)
         finally:
             for stream in opened:
-                try:
+                with suppress(OSError):
                     stream.close()
-                except OSError:
-                    pass
 
     def _resolve(self, argv: tuple[str, ...]) -> BaseShellModule:
         module = self.registry.resolve(argv)
@@ -182,7 +179,5 @@ class Executor:
 
 
 def _close_quietly(fd: int) -> None:
-    try:
+    with suppress(OSError):
         os.close(fd)
-    except OSError:
-        pass

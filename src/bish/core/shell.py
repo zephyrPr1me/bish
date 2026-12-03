@@ -107,7 +107,7 @@ class Shell:
         try:
             readline.set_history_length(self.settings.shell.history_size)
             readline.read_history_file(history_file)
-        except (FileNotFoundError, OSError):
+        except FileNotFoundError, OSError:
             pass
         return readline
 
@@ -125,5 +125,5 @@ class Shell:
 def _is_tty(stream: TextIO) -> bool:
     try:
         return bool(stream.isatty())
-    except (AttributeError, ValueError):
+    except AttributeError, ValueError:
         return False

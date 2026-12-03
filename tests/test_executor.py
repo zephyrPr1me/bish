@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 from bish.config.settings import Settings, ShellSettings
+from bish.core.executor import Executor
+from bish.core.parser import parse
+from bish.core.state import ShellState
 from tests.support import run_line
+
+
+def _execute_in_state(state: ShellState, line: str) -> tuple[int, str, str]:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    status = Executor().execute(parse(line), state, io.StringIO(), stdout, stderr)
+    return status, stdout.getvalue(), stderr.getvalue()
 
 
 def test_external_command() -> None:
@@ -42,24 +52,22 @@ def test_quoted_arguments() -> None:
     assert result.stdout == "hello world\n"
 
 
-def test_cd_and_pwd(tmp_path: Path) -> None:
+def test_pwd(tmp_path: Path) -> None:
     result = run_line("pwd", cwd=tmp_path)
     assert result.stdout.strip() == str(tmp_path)
 
 
 def test_cd_changes_directory(tmp_path: Path) -> None:
-    from tests.support import run_line as run  # noqa: F401  (keep import explicit)
-
-    import io
-
-    from bish.core.executor import Executor
-    from bish.core.parser import parse
-    from bish.core.state import ShellState
-
     state = ShellState(settings=Settings(), cwd=tmp_path)
-    stdout, stderr = io.StringIO(), io.StringIO()
-    executor = Executor()
-    status = executor.execute(parse(f"cd {tmp_path}"), state, io.StringIO(), stdout, stderr)
+    status, _, stderr = _execute_in_state(state, f"cd {tmp_path}")
+    assert status == 0, stderr
+    assert state.cwd == tmp_path.resolve()
+
+
+def test_cd_previous_directory(tmp_path: Path) -> None:
+    state = ShellState(settings=Settings(), cwd=tmp_path)
+    _execute_in_state(state, f"cd {tmp_path.parent}")
+    status, _, _ = _execute_in_state(state, "cd -")
     assert status == 0
     assert state.cwd == tmp_path.resolve()
 
@@ -76,19 +84,19 @@ def test_echo_without_newline() -> None:
 
 
 def test_export_sets_variable() -> None:
-    result = run_line("export BISH_TEST=1 | env")
-    assert "BISH_TEST=1" in result.stdout
+    state = ShellState(settings=Settings())
+    _execute_in_state(state, "export BISH_TEST=1")
+    _, stdout, _ = _execute_in_state(state, "env")
+    assert "BISH_TEST=1" in stdout
 
 
 def test_bash_script_discovery(tmp_path: Path) -> None:
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     script = scripts / "greet.sh"
-    script.write_text("#!/usr/bin/env bash\necho \"hello $1\"\n", encoding="utf-8")
+    script.write_text('#!/usr/bin/env bash\necho "hello $1"\n', encoding="utf-8")
 
-    settings = Settings(
-        shell=ShellSettings(script_paths=(scripts,), default_shell="bash")
-    )
+    settings = Settings(shell=ShellSettings(script_paths=(scripts,), default_shell="bash"))
     result = run_line("greet world", settings=settings)
     assert result.status == 0
     assert result.stdout == "hello world\n"

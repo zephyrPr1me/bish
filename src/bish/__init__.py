@@ -8,6 +8,6 @@ __all__ = ["__version__", "main"]
 
 def main() -> None:
     """Console-script entry point."""
-    from bish.cli import main as cli_main
+    from bish.cli import main as cli_main  # noqa: PLC0415 - avoids import cycles
 
     cli_main()

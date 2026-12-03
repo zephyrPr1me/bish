@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from bish.aliasing import AliasError, AliasTable
+
 __all__ = [
     "ConfigError",
     "Settings",
@@ -92,6 +94,7 @@ class Settings:
     """Top-level application settings."""
 
     shell: ShellSettings = field(default_factory=ShellSettings)
+    aliases: dict[str, str] = field(default_factory=dict)
     config_path: Path | None = None
 
     @classmethod
@@ -119,8 +122,20 @@ class Settings:
         if not isinstance(shell_table, dict):
             raise ConfigError("[shell] must be a table")
 
+        aliases_table = raw.get("aliases", {})
+        if not isinstance(aliases_table, dict):
+            raise ConfigError("[aliases] must be a table")
+        for name, value in aliases_table.items():
+            if not isinstance(value, str):
+                raise ConfigError(f"[aliases].{name} must be a string")
+        try:
+            AliasTable(aliases_table)
+        except AliasError as exc:
+            raise ConfigError(str(exc)) from exc
+        aliases = dict(aliases_table)
+
         shell = ShellSettings.from_table(shell_table, resolved.parent)
-        return cls(shell=shell, config_path=resolved)
+        return cls(shell=shell, aliases=aliases, config_path=resolved)
 
 
 def _expect_str(table: dict[str, Any], key: str, default: str) -> str:
@@ -146,6 +161,12 @@ default_shell = "bash"
 script_paths = ["scripts", "~/.config/bish/scripts"]
 history_file = "~/.bish_history"
 history_size = 1000
+
+# User-defined aliases. Values are command lines expanded before parsing.
+[aliases]
+# ll = "ls -l"
+# la = "ls -la"
+# gs = "git status"
 """
 
 

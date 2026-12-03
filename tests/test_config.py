@@ -28,6 +28,10 @@ def test_load_explicit_config(tmp_path: Path) -> None:
         script_paths = ["bin", "~/extra"]
         history_file = "~/.h"
         history_size = 42
+
+        [aliases]
+        ll = "ls -l"
+        gs = "git status"
         """,
         encoding="utf-8",
     )
@@ -38,6 +42,14 @@ def test_load_explicit_config(tmp_path: Path) -> None:
     assert settings.shell.script_paths[0] == (tmp_path / "bin").resolve()
     assert settings.shell.script_paths[1] == (Path.home() / "extra").resolve()
     assert settings.shell.history_size == 42
+    assert settings.aliases == {"ll": "ls -l", "gs": "git status"}
+
+
+def test_invalid_alias_in_config_raises(tmp_path: Path) -> None:
+    config = tmp_path / "bad.toml"
+    config.write_text('[aliases]\n"a b" = "ls"\n', encoding="utf-8")
+    with pytest.raises(ConfigError):
+        Settings.load(config)
 
 
 def test_missing_explicit_config_raises(tmp_path: Path) -> None:

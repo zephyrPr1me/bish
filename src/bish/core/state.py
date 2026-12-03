@@ -6,8 +6,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from bish.aliasing import AliasTable
 from bish.config.settings import Settings
-from bish.core.aliases import AliasTable
 
 __all__ = ["ShellState"]
 

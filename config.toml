@@ -9,3 +9,10 @@ script_paths = ["scripts", "~/.config/bish/scripts"]
 
 history_file = "~/.bish_history"
 history_size = 1000
+
+# User-defined aliases. Values are command lines expanded before parsing.
+[aliases]
+# ll = "ls -l"
+# la = "ls -la"
+# gs = "git status"
+# recent = "ls -lt | head -n 10"

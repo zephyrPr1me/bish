@@ -5,6 +5,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+from bish.aliasing import AliasTable
 from bish.config.settings import Settings, ShellSettings
 from bish.core.executor import Executor
 from bish.core.parser import parse
@@ -94,6 +95,45 @@ def test_export_sets_variable() -> None:
     _execute_in_state(state, "export BISH_TEST=1")
     _, stdout, _ = _execute_in_state(state, "env")
     assert "BISH_TEST=1" in stdout
+
+
+def test_alias_builtin_sets_and_lists() -> None:
+    state = ShellState(settings=Settings())
+    status, _, _ = _execute_in_state(state, "alias ll=echo hello")
+    assert status == 0
+    assert state.aliases.get("ll") == "echo hello"
+
+    _, stdout, _ = _execute_in_state(state, "alias")
+    assert "alias ll='echo hello'" in stdout
+
+
+def test_alias_builtin_queries_and_reports_missing() -> None:
+    state = ShellState(settings=Settings())
+    _execute_in_state(state, "alias ll=echo hello")
+
+    _, stdout, _ = _execute_in_state(state, "alias ll")
+    assert stdout.strip() == "alias ll='echo hello'"
+
+    status, _, stderr = _execute_in_state(state, "alias missing")
+    assert status == 1
+    assert "no such alias" in stderr
+
+
+def test_unalias_builtin() -> None:
+    state = ShellState(settings=Settings())
+    _execute_in_state(state, "alias ll=echo hello")
+    assert _execute_in_state(state, "unalias ll")[0] == 0
+    assert state.aliases.get("ll") is None
+
+    status, _, stderr = _execute_in_state(state, "unalias ll")
+    assert status == 1
+    assert "no such alias" in stderr
+
+
+def test_unalias_all() -> None:
+    state = ShellState(settings=Settings(), aliases=AliasTable({"a": "echo a", "b": "echo b"}))
+    assert _execute_in_state(state, "unalias -a")[0] == 0
+    assert len(state.aliases) == 0
 
 
 def test_bash_script_discovery(tmp_path: Path) -> None:

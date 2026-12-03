@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bish.core.aliases import AliasError, AliasTable
+from bish.aliasing import AliasError, AliasTable
 from bish.core.executor import Executor
 from bish.core.parser import ParseError, Pipeline, parse, parse_tokens, tokenize
 from bish.core.shell import Shell

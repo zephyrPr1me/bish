@@ -8,10 +8,11 @@ from pathlib import Path
 from types import ModuleType
 from typing import TextIO
 
+from bish.aliasing import AliasError, AliasTable
 from bish.config.prompt import PromptRenderer
 from bish.config.settings import Settings
 from bish.core.executor import Executor
-from bish.core.parser import ParseError, parse
+from bish.core.parser import ParseError, parse_tokens, tokenize
 from bish.core.state import ShellState
 from bish.modules.base import ShellExit
 
@@ -37,7 +38,11 @@ class Shell:
         self._stderr = stderr if stderr is not None else sys.stderr
         self._input = input_func if input_func is not None else input
 
-        self.state = ShellState(settings=settings, cwd=Path.cwd())
+        self.state = ShellState(
+            settings=settings,
+            cwd=Path.cwd(),
+            aliases=AliasTable(settings.aliases),
+        )
         self.executor = executor if executor is not None else Executor()
         self.prompt = PromptRenderer(settings.shell.prompt)
         self._should_exit = False
@@ -46,8 +51,9 @@ class Shell:
     def execute_line(self, line: str) -> int:
         """Parse and execute one line, returning its exit status."""
         try:
-            pipeline = parse(line)
-        except ParseError as exc:
+            tokens = self.state.aliases.expand(tokenize(line))
+            pipeline = parse_tokens(tokens)
+        except (ParseError, AliasError) as exc:
             print(f"bish: {exc}", file=self._stderr)
             self.state.last_status = 2
             return 2

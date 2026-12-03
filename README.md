@@ -23,9 +23,10 @@ The core philosophy is simple:
 4. [Project Structure](#project-structure)
 5. [Setup & Usage](#setup--usage)
 6. [Configuration](#configuration)
-7. [Adding a New Feature](#adding-a-new-feature)
-8. [Testing & Development](#testing--development)
-9. [Design Notes & Limitations](#design-notes--limitations)
+7. [Command Aliases](#command-aliases)
+8. [Adding a New Feature](#adding-a-new-feature)
+9. [Testing & Development](#testing--development)
+10. [Design Notes & Limitations](#design-notes--limitations)
 
 ---
 
@@ -59,6 +60,7 @@ system.
 | **Bash script execution** | `.sh` / `.bash` files run through `bash`; shebang scripts run directly or through their interpreter. |
 | **Script discovery** | Searches configurable `script_paths` first, then `$PATH`, so custom tools live beside the project. |
 | **Custom prompt** | Template placeholders such as `{user}`, `{host}`, `{cwd}`, `{time}`, and `{status}`. |
+| **User-defined aliases** | Define aliases in `config.toml` or at runtime with `alias` / `unalias`; recursively expanded before parsing. |
 | **Pluggable modules** | Subclass `BaseShellModule`; registration happens automatically on import. |
 | **History** | GNU readline history persisted to a configurable file. |
 | **Typed & linted** | Modern Python 3.15 type hints, Ruff, and a Pytest suite. |
@@ -218,6 +220,7 @@ bish/
 │       ├── __init__.py
 │       ├── __main__.py
 │       ├── cli.py
+│       ├── aliasing.py
 │       ├── config/
 │       │   ├── __init__.py
 │       │   ├── prompt.py
@@ -230,6 +233,7 @@ bish/
 │       │   └── state.py
 │       ├── modules/
 │       │   ├── __init__.py
+│       │   ├── aliases.py
 │       │   ├── base.py
 │       │   ├── builtins.py
 │       │   └── external.py
@@ -240,6 +244,7 @@ bish/
 └── tests/
     ├── __init__.py
     ├── support.py
+    ├── test_aliasing.py
     ├── test_cli.py
     ├── test_config.py
     ├── test_discovery.py
@@ -359,6 +364,13 @@ script_paths = ["scripts", "~/.config/bish/scripts"]
 
 history_file = "~/.bish_history"
 history_size = 1000
+
+# User-defined aliases (see "Command Aliases" below).
+[aliases]
+ll = "ls -l"
+la = "ls -la"
+gs = "git status"
+recent = "ls -lt | head -n 10"
 ```
 
 ### Prompt placeholders
@@ -375,6 +387,63 @@ history_size = 1000
 
 Unknown placeholders are preserved verbatim rather than crashing the
 prompt.
+
+---
+
+## Command Aliases
+
+Aliases are command-line shortcuts. They are expanded at the token level,
+before parsing, so they work with built-ins, external programs, scripts,
+and pipelines.
+
+### Defined in `config.toml`
+
+```toml
+[aliases]
+ll = "ls -l"
+la = "ls -la"
+gs = "git status"
+recent = "ls -lt | head -n 10"
+```
+
+### Defined at runtime
+
+```console
+$ alias ll='ls -l'
+$ alias gs='git status'
+$ alias                 # list all aliases
+alias gs='git status'
+alias ll='ls -l'
+$ alias ll              # show one alias
+alias ll='ls -l'
+$ unalias gs            # remove one
+$ unalias -a            # remove them all
+```
+
+Argument quoting works as expected, and extra arguments are appended to the
+expanded command:
+
+```console
+$ alias ll='ls -l'
+$ ll /tmp               # becomes: ls -l /tmp
+```
+
+Aliases are expanded at the start of every pipeline command, so this works:
+
+```console
+$ alias up='tr a-z A-Z'
+$ echo hello | up
+HELLO
+```
+
+Expansion is recursive (`l = "ls"`, `ll = "l -l"`) and cycle-safe
+(`a = "b"`, `b = "a"` stops instead of looping). Alias names may not
+contain whitespace, `=`, or `|`, and values may not be empty. Invalid
+definitions are rejected both at config load time and by the `alias`
+command.
+
+Runtime aliases live for the current session only; put persistent ones in
+`config.toml`.
 
 ---
 

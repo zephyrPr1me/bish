@@ -3,14 +3,17 @@
 Aliases are expanded at the token level, before the pipeline is parsed, so
 they work with built-ins, external programs, scripts, and pipelines alike.
 Expansion is recursive with cycle detection.
+
+This module deliberately depends only on the standard library so that both
+the configuration layer and the core engine can use it without import
+cycles.
 """
 
 from __future__ import annotations
 
 import re
+import shlex
 from collections.abc import Iterable, Mapping, Sequence
-
-from bish.core.parser import tokenize
 
 __all__ = ["AliasError", "AliasTable"]
 
@@ -21,10 +24,21 @@ class AliasError(ValueError):
     """Raised when an alias definition is invalid."""
 
 
+def split_alias_value(value: str) -> list[str]:
+    """Split an alias replacement string into tokens."""
+    try:
+        return shlex.split(value, posix=True)
+    except ValueError as exc:
+        raise AliasError(f"invalid alias value: {exc}") from exc
+
+
 class AliasTable:
     """A mutable mapping of alias name to replacement command text."""
 
-    def __init__(self, initial: Mapping[str, str] | Iterable[tuple[str, str]] | None = None) -> None:
+    def __init__(
+        self,
+        initial: Mapping[str, str] | Iterable[tuple[str, str]] | None = None,
+    ) -> None:
         self._aliases: dict[str, str] = {}
         if initial is not None:
             items = initial.items() if isinstance(initial, Mapping) else initial
@@ -53,12 +67,8 @@ class AliasTable:
             raise AliasError(f"invalid alias name: {name!r}")
         if not cleaned_value:
             raise AliasError("alias value cannot be empty")
-        # Ensure the replacement tokenizes; a malformed quote would only
-        # surface later, at expansion time.
-        try:
-            tokenize(cleaned_value)
-        except ValueError as exc:
-            raise AliasError(f"invalid alias value for {cleaned_name!r}: {exc}") from exc
+        # Validate now so a malformed quote surfaces at definition time.
+        split_alias_value(cleaned_value)
         self._aliases[cleaned_name] = cleaned_value
 
     def remove(self, name: str) -> bool:
@@ -73,17 +83,17 @@ class AliasTable:
         expanded: list[str] = []
         at_command_start = True
 
-        for token in tokens:
-            if token == "|":
-                expanded.append(token)
+        for part in tokens:
+            if part == "|":
+                expanded.append(part)
                 at_command_start = True
                 continue
 
             if at_command_start:
-                expanded.extend(self._resolve(token, frozenset()))
+                expanded.extend(self._resolve(part, frozenset()))
                 at_command_start = False
             else:
-                expanded.append(token)
+                expanded.append(part)
 
         return expanded
 
@@ -92,7 +102,7 @@ class AliasTable:
         if value is None or token in seen:
             return [token]
 
-        replacement = tokenize(value)
+        replacement = split_alias_value(value)
         if not replacement:
             return []
 

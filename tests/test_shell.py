@@ -64,3 +64,26 @@ def test_custom_prompt_rendering(tmp_path: Path) -> None:
     shell.state.cwd = tmp_path
     shell.run()
     assert prompts == [f"[{tmp_path.name}]> "]
+
+
+def test_alias_defined_at_runtime(tmp_path: Path) -> None:
+    shell, stdout, _ = _shell(tmp_path)
+    assert shell.execute_line("alias hi=echo hello") == 0
+    assert shell.execute_line("hi world") == 0
+    assert stdout.getvalue() == "hello world\n"
+
+
+def test_alias_loaded_from_settings(tmp_path: Path) -> None:
+    settings = Settings(shell=ShellSettings(), aliases={"hi": "echo hello"})
+    stdout = io.StringIO()
+    shell = Shell(settings, stdout=stdout, input_func=lambda _prompt: "")
+    shell.state.cwd = tmp_path
+    shell.execute_line("hi there")
+    assert stdout.getvalue() == "hello there\n"
+
+
+def test_alias_expanded_after_pipe(tmp_path: Path) -> None:
+    shell, _, _ = _shell(tmp_path)
+    shell.execute_line("alias up=echo HELLO")
+    shell.execute_line("echo ignored | up")
+    assert shell.state.last_status == 0

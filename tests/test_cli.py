@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -36,3 +37,11 @@ def test_no_config_flag() -> None:
     result = _run("--no-config", "-c", "pwd")
     assert result.returncode == 0
     assert result.stdout.strip()
+
+
+def test_alias_from_config(tmp_path: Path) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text('[aliases]\nhi = "echo hello"\n', encoding="utf-8")
+    result = _run("--config", str(config), "-c", "hi world")
+    assert result.returncode == 0
+    assert result.stdout == "hello world\n"

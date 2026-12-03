@@ -1,0 +1,11 @@
+# bish configuration
+[shell]
+# Placeholders: {user} {host} {cwd} {cwd_base} {time} {date} {status}
+prompt = "{user}@{host}:{cwd}$ "
+default_shell = "bash"
+
+# Directories searched (in order) for custom scripts, like a private $PATH.
+script_paths = ["scripts", "~/.config/bish/scripts"]
+
+history_file = "~/.bish_history"
+history_size = 1000

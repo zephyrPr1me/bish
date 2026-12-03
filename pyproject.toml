@@ -1,0 +1,43 @@
+[project]
+name = "bish"
+version = "0.1.0"
+description = "A small, modular, object-oriented shell written in Python."
+readme = "README.md"
+authors = [
+    { name = "arthas", email = "qwetprime@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = []
+
+[project.scripts]
+bish = "bish.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py315"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF", "S", "ANN"]
+ignore = [
+    "ANN401",  # dynamically typed **kwargs in class machinery
+    "PLR0913", # execution helpers legitimately take many arguments
+    "S603",    # this project is a shell; subprocess is the point
+    "S607",    # partial executable paths are intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S603", "S607", "PLR2004"]

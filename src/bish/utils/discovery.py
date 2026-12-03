@@ -55,16 +55,36 @@ class ScriptLocator:
         return tuple(dirs)
 
     def find(self, name: str) -> Path | None:
-        """Locate *name* in the configured script directories, then ``$PATH``."""
-        for directory in self.search_directories():
-            direct = directory / name
-            if direct.is_file():
-                return direct
-            if not Path(name).suffix:
-                for suffix in self._extra_suffixes:
-                    candidate = directory / f"{name}{suffix}"
-                    if candidate.is_file():
-                        return candidate
+        """Locate *name* in the configured script directories, then ``$PATH``.
+
+        Configured script directories may contain non-executable shebang
+        scripts (they are run through their interpreter). Entries found on
+        ``$PATH`` must be executable, mirroring normal shell lookup.
+        """
+        for directory in self.directories:
+            found = self._match(directory, name, executable_only=False)
+            if found is not None:
+                return found
+
+        path_env = os.environ.get("PATH", "")
+        for entry in path_env.split(os.pathsep):
+            if entry:
+                found = self._match(Path(entry), name, executable_only=True)
+                if found is not None:
+                    return found
+        return None
+
+    def _match(self, directory: Path, name: str, *, executable_only: bool) -> Path | None:
+        candidates = [directory / name]
+        if not Path(name).suffix:
+            candidates.extend(directory / f"{name}{suffix}" for suffix in self._extra_suffixes)
+
+        for candidate in candidates:
+            if not candidate.is_file():
+                continue
+            if executable_only and not os.access(candidate, os.X_OK):
+                continue
+            return candidate
         return None
 
     def build_argv(self, path: Path, args: tuple[str, ...]) -> list[str]:

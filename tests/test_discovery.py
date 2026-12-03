@@ -40,7 +40,7 @@ def test_build_argv_for_non_executable_shebang(tmp_path: Path) -> None:
     script.chmod(0o644)
     locator = ScriptLocator()
     argv = locator.build_argv(script, ())
-    assert argv[0].endswith("python3")
+    assert "python3" in argv
     assert argv[-1] == str(script)
 
 

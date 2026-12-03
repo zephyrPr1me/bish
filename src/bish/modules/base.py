@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar, TextIO
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from bish.core.state import ShellState
 
 __all__ = [
@@ -47,7 +49,7 @@ class ExecutionContext:
     stderr: TextIO
 
     @property
-    def cwd(self):
+    def cwd(self) -> Path:
         return self.state.cwd
 
     @property
@@ -64,7 +66,7 @@ class BaseShellModule(ABC):
     usage: ClassVar[str] = ""
     auto_register: ClassVar[bool] = True
 
-    _instances: ClassVar[dict[str, "BaseShellModule"]] = {}
+    _instances: ClassVar[dict[str, BaseShellModule]] = {}
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -85,7 +87,7 @@ class BaseShellModule(ABC):
             BaseShellModule._instances[key] = instance
 
     @classmethod
-    def registered(cls) -> dict[str, "BaseShellModule"]:
+    def registered(cls) -> dict[str, BaseShellModule]:
         """Return a shallow copy of the global name → instance mapping."""
         return dict(BaseShellModule._instances)
 
@@ -139,6 +141,6 @@ class ModuleRegistry:
 
 def default_registry() -> ModuleRegistry:
     """Build a registry from all registered modules and the external fallback."""
-    from bish.modules.external import ExternalCommandModule
+    from bish.modules.external import ExternalCommandModule  # noqa: PLC0415 - break cycle
 
     return ModuleRegistry(fallback=ExternalCommandModule())

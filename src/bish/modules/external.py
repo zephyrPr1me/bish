@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-from pathlib import Path
 
 from bish.modules.base import BaseShellModule, ExecutionContext
 from bish.utils.discovery import ScriptLocator, is_path_like
@@ -19,7 +18,7 @@ class ExternalCommandModule(BaseShellModule):
     description = "Run an external program or script."
     auto_register = False
 
-    def run(self, argv: tuple[str, ...], ctx: ExecutionContext) -> int:
+    def run(self, argv: tuple[str, ...], ctx: ExecutionContext) -> int:  # noqa: PLR0911
         if not argv:
             return 0
 
@@ -41,7 +40,7 @@ class ExternalCommandModule(BaseShellModule):
             return 126
 
         try:
-            completed = subprocess.run(  # noqa: S603 — this is a shell.
+            completed = subprocess.run(
                 command,
                 cwd=ctx.cwd,
                 env=ctx.env,

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, TextIO
+from types import ModuleType
+from typing import TextIO
 
 from bish.config.prompt import PromptRenderer
 from bish.config.settings import Settings
@@ -94,7 +96,7 @@ class Shell:
         return self.state.last_status
 
     # -- readline integration -------------------------------------------
-    def _setup_readline(self):
+    def _setup_readline(self) -> ModuleType | None:
         try:
             import readline  # noqa: PLC0415 - optional platform module
         except ImportError:  # pragma: no cover - non-GNU platforms
@@ -111,7 +113,7 @@ class Shell:
             pass
         return readline
 
-    def _save_history(self, readline) -> None:
+    def _save_history(self, readline: ModuleType | None) -> None:
         if readline is None or not _is_tty(self._stdin):
             return
         history_file = self.settings.shell.history_file

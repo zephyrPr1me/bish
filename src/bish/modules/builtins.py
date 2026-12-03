@@ -23,7 +23,7 @@ class CdModule(BaseShellModule):
     usage = "cd [directory | -]"
 
     def run(self, argv: tuple[str, ...], ctx: ExecutionContext) -> int:
-        if len(argv) > 2:
+        if len(argv) > 2:  # noqa: PLR2004 - cd takes one operand
             print("cd: too many arguments", file=ctx.stderr)
             return 1
 

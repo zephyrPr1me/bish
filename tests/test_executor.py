@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import io
+import tempfile
 from pathlib import Path
 
 from bish.config.settings import Settings, ShellSettings
@@ -13,9 +13,15 @@ from tests.support import run_line
 
 
 def _execute_in_state(state: ShellState, line: str) -> tuple[int, str, str]:
-    stdout, stderr = io.StringIO(), io.StringIO()
-    status = Executor().execute(parse(line), state, io.StringIO(), stdout, stderr)
-    return status, stdout.getvalue(), stderr.getvalue()
+    with (
+        tempfile.TemporaryFile("w+") as fin,
+        tempfile.TemporaryFile("w+") as fout,
+        tempfile.TemporaryFile("w+") as ferr,
+    ):
+        status = Executor().execute(parse(line), state, fin, fout, ferr)
+        fout.seek(0)
+        ferr.seek(0)
+        return status, fout.read(), ferr.read()
 
 
 def test_external_command() -> None:

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from bish.config.settings import Settings
+from bish.core.aliases import AliasTable
 
 __all__ = ["ShellState"]
 
@@ -20,6 +21,7 @@ class ShellState:
     env: dict[str, str] = field(default_factory=lambda: dict(os.environ))
     previous_cwd: Path | None = None
     last_status: int = 0
+    aliases: AliasTable = field(default_factory=AliasTable)
 
     def resolve(self, path: str | Path) -> Path:
         """Resolve *path* against the current working directory."""

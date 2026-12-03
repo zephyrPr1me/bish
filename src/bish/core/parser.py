@@ -12,13 +12,13 @@ only acts as a separator when it is unquoted. Lines beginning with ``#``
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
-__all__ = ["ParseError", "Pipeline", "parse", "tokenize"]
+__all__ = ["ParseError", "Pipeline", "parse", "parse_tokens", "tokenize"]
 
 _PIPE: Final = "|"
-_ESCAPABLE: Final = frozenset('"\\$`')
 _DQUOTE_ESCAPABLE: Final = frozenset('"\\$`')
 
 
@@ -36,7 +36,7 @@ class Pipeline:
         return bool(self.commands)
 
 
-def tokenize(line: str) -> list[str]:
+def tokenize(line: str) -> list[str]:  # noqa: PLR0912, PLR0915 - explicit scanner
     """Split *line* into tokens, keeping unquoted ``|`` as its own token.
 
     >>> tokenize('ls -l | grep "a b"')
@@ -58,7 +58,7 @@ def tokenize(line: str) -> list[str]:
                     quote = None
                 else:
                     buffer.append(char)
-            else:  # double quote
+            elif quote == '"':
                 if char == '"':
                     quote = None
                 elif char == "\\" and index + 1 < length and line[index + 1] in _DQUOTE_ESCAPABLE:
@@ -107,7 +107,11 @@ def tokenize(line: str) -> list[str]:
 
 def parse(line: str) -> Pipeline:
     """Parse *line* into a :class:`Pipeline`, raising :class:`ParseError`."""
-    tokens = tokenize(line)
+    return parse_tokens(tokenize(line))
+
+
+def parse_tokens(tokens: Sequence[str]) -> Pipeline:
+    """Build a :class:`Pipeline` from an already-tokenized command line."""
     if not tokens:
         return Pipeline(())
 

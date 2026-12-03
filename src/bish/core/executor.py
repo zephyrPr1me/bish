@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 import sys
-import threading
 from contextlib import suppress
 from typing import TextIO
 
@@ -81,6 +80,8 @@ class Executor:
         stdout: TextIO,
         stderr: TextIO,
     ) -> int:
+        import threading  # noqa: PLC0415 - only needed for pipelines
+
         count = len(commands)
         pipes = [os.pipe() for _ in range(count - 1)]
         results = [0] * count

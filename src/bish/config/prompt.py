@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import getpass
-import socket
 import time
 from pathlib import Path
 from string import Formatter
@@ -27,14 +25,19 @@ class PromptRenderer:
 
     def __init__(self, template: str) -> None:
         self._template = template
-        self._user = _current_user()
-        self._host = socket.gethostname().split(".")[0] or "localhost"
+        self._user: str | None = None
+        self._host: str | None = None
 
     @property
     def template(self) -> str:
         return self._template
 
     def render(self, cwd: Path, status: int = 0, *, now: float | None = None) -> str:
+        if self._user is None:
+            self._user = _current_user()
+        if self._host is None:
+            self._host = _current_host()
+
         moment = time.localtime(now)
         display_cwd = _abbreviate_home(cwd)
         values = _SafeDict(
@@ -58,10 +61,18 @@ class PromptRenderer:
 
 
 def _current_user() -> str:
+    import getpass  # noqa: PLC0415 - only needed when a prompt is rendered
+
     try:
         return getpass.getuser()
     except KeyError, OSError:  # pragma: no cover - environment dependent
         return "user"
+
+
+def _current_host() -> str:
+    import socket  # noqa: PLC0415 - only needed when a prompt is rendered
+
+    return socket.gethostname().split(".")[0] or "localhost"
 
 
 def _abbreviate_home(path: Path) -> str:

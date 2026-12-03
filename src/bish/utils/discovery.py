@@ -8,7 +8,6 @@ for bash scripts, shebang scripts, and plain executables.
 from __future__ import annotations
 
 import os
-import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -94,6 +93,8 @@ class ScriptLocator:
 
         shebang = _read_shebang(path)
         if shebang is not None:
+            import shutil  # noqa: PLC0415 - only needed for shebang scripts
+
             interpreter = shutil.which(shebang[0]) or shebang[0]
             if os.access(path, os.X_OK):
                 return [str(path), *args]

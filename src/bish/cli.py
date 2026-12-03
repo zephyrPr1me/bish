@@ -8,13 +8,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from bish import __version__
-from bish.config.settings import (
-    ConfigError,
-    Settings,
-    default_config_path,
-    render_default_toml,
-)
-from bish.core.shell import Shell
 
 __all__ = ["main", "run"]
 
@@ -60,11 +53,15 @@ def run(argv: Sequence[str] | None = None) -> int:
     if args.init_config:
         return _init_config()
 
+    from bish.config.settings import ConfigError, Settings  # noqa: PLC0415
+
     try:
         settings = Settings() if args.no_config else Settings.load(args.config)
     except ConfigError as exc:
         print(f"bish: {exc}", file=sys.stderr)
         return 2
+
+    from bish.core.shell import Shell  # noqa: PLC0415 - keep --version cheap
 
     shell = Shell(settings)
     if args.command is not None:
@@ -77,6 +74,11 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 
 def _init_config() -> int:
+    from bish.config.settings import (  # noqa: PLC0415 - only for this flag
+        default_config_path,
+        render_default_toml,
+    )
+
     destination = default_config_path()
     if destination.exists():
         print(f"bish: config already exists: {destination}", file=sys.stderr)

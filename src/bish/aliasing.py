@@ -11,13 +11,9 @@ cycles.
 
 from __future__ import annotations
 
-import re
-import shlex
 from collections.abc import Iterable, Mapping, Sequence
 
 __all__ = ["AliasError", "AliasTable"]
-
-_NAME_RE = re.compile(r"^[^\s|=]+$")
 
 
 class AliasError(ValueError):
@@ -26,6 +22,8 @@ class AliasError(ValueError):
 
 def split_alias_value(value: str) -> list[str]:
     """Split an alias replacement string into tokens."""
+    import shlex  # noqa: PLC0415 - only needed when aliases are used
+
     try:
         return shlex.split(value, posix=True)
     except ValueError as exc:
@@ -63,7 +61,11 @@ class AliasTable:
         cleaned_value = value.strip()
         if not cleaned_name:
             raise AliasError("alias name cannot be empty")
-        if not _NAME_RE.match(cleaned_name):
+        if (
+            any(char.isspace() for char in cleaned_name)
+            or "=" in cleaned_name
+            or "|" in cleaned_name
+        ):
             raise AliasError(f"invalid alias name: {name!r}")
         if not cleaned_value:
             raise AliasError("alias value cannot be empty")

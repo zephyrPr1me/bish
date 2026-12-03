@@ -249,6 +249,7 @@ bish/
     ├── test_config.py
     ├── test_discovery.py
     ├── test_executor.py
+    ├── test_lazy_imports.py
     ├── test_parser.py
     ├── test_prompt.py
     └── test_shell.py
@@ -546,6 +547,10 @@ uv run ruff check . && uv run ruff format --check . && uv run pytest
 - **Streaming, not buffering:** pipelines use real OS pipes. This means
   `yes | head` terminates correctly, and `builtin | external | builtin`
   works.
+- **Lazy imports:** package `__init__` files use PEP 562 `__getattr__`, and
+  optional stdlib modules (`subprocess`, `shutil`, `getpass`, `socket`,
+  `shlex`, `threading`) load on first use. `bish --version` and
+  builtin-only commands avoid loading the engine or external runner.
 - **Thread-per-stage:** stages are independent threads, so a slow reader
   does not block a fast writer.
 - **No globbing or expansion:** `*`, `$VAR`, `$(...)`, `&&`, `;`, and `>`

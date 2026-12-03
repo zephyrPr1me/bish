@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import os
-import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-from bish.aliasing import AliasError, AliasTable
 
 __all__ = [
     "ConfigError",
@@ -111,6 +108,8 @@ class Settings:
         if not resolved.is_file():
             raise ConfigError(f"configuration file not found: {resolved}")
 
+        import tomllib  # noqa: PLC0415 - only needed when loading a config file
+
         try:
             raw = tomllib.loads(resolved.read_text(encoding="utf-8"))
         except tomllib.TOMLDecodeError as exc:
@@ -128,10 +127,13 @@ class Settings:
         for name, value in aliases_table.items():
             if not isinstance(value, str):
                 raise ConfigError(f"[aliases].{name} must be a string")
-        try:
-            AliasTable(aliases_table)
-        except AliasError as exc:
-            raise ConfigError(str(exc)) from exc
+        if aliases_table:
+            from bish.aliasing import AliasError, AliasTable  # noqa: PLC0415
+
+            try:
+                AliasTable(aliases_table)
+            except AliasError as exc:
+                raise ConfigError(str(exc)) from exc
         aliases = dict(aliases_table)
 
         shell = ShellSettings.from_table(shell_table, resolved.parent)

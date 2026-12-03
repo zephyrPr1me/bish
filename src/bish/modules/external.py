@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-
 from bish.modules.base import BaseShellModule, ExecutionContext
 from bish.utils.discovery import ScriptLocator, is_path_like
 
@@ -40,6 +37,8 @@ class ExternalCommandModule(BaseShellModule):
             return 126
 
         try:
+            import subprocess  # noqa: PLC0415 - only needed for external commands
+
             completed = subprocess.run(
                 command,
                 cwd=ctx.cwd,
@@ -80,6 +79,8 @@ class ExternalCommandModule(BaseShellModule):
         discovered = locator.find(token)
         if discovered is not None:
             return locator.build_argv(discovered, args)
+
+        import shutil  # noqa: PLC0415 - only needed for PATH lookup
 
         resolved = shutil.which(token, path=ctx.env.get("PATH"))
         if resolved is not None:

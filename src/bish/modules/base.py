@@ -7,7 +7,6 @@ subclass registers itself automatically via :meth:`__init_subclass__`.
 
 from __future__ import annotations
 
-import inspect
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar, TextIO
@@ -75,7 +74,7 @@ class BaseShellModule(ABC):
             return
         if not cls.__dict__.get("auto_register", True):
             return
-        if inspect.isabstract(cls):
+        if getattr(cls, "__abstractmethods__", None):
             return
         cls.register()
 

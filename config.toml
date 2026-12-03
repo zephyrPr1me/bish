@@ -12,7 +12,7 @@ history_size = 1000
 
 # User-defined aliases. Values are command lines expanded before parsing.
 [aliases]
-# ll = "ls -l"
-# la = "ls -la"
-# gs = "git status"
-# recent = "ls -lt | head -n 10"
+ll = "ls -l"
+la = "ls -la"
+gs = "git status"
+recent = "ls -lt | head -n 10"
